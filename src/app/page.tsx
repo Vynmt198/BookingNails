@@ -1,69 +1,469 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useState, useEffect, useCallback } from "react";
+import { Header } from "@/components/Header";
+import { StatsBanner } from "@/components/StatsBanner";
+import { MobileWeekStrip } from "@/components/MobileWeekStrip";
+import { MobileDayView } from "@/components/MobileDayView";
+import { MobileWeekStream } from "@/components/MobileWeekStream";
+import { MonthlyBoard } from "@/components/MonthlyBoard";
+import { BookingModal } from "@/components/BookingModal";
+import { SlotDetailModal } from "@/components/SlotDetailModal";
+import { MoveSlotModal } from "@/components/MoveSlotModal";
+import { QuickSearchModal } from "@/components/QuickSearchModal";
+import { ExportImportModal } from "@/components/ExportImportModal";
+
+import { BookingsMap, SlotKey, SlotData, ViewMode } from "@/types/booking";
+import {
+  loadBookingsFromStorage,
+  updateSlotBooking,
+  clearSlotBooking,
+  moveSlotBooking,
+  resetToSampleBookings,
+} from "@/lib/storage";
+
+export default function HomePage() {
+  const [mounted, setMounted] = useState(false);
+  const [currentDate, setCurrentDate] = useState<Date>(() => new Date("2026-10-13T00:00:00"));
+  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date("2026-10-13T00:00:00"));
+  const [todayDate, setTodayDate] = useState<Date>(() => new Date("2026-10-13T00:00:00"));
+  const [viewMode, setViewMode] = useState<ViewMode>("day");
+  const [isDark, setIsDark] = useState(false);
+  const [bookings, setBookings] = useState<BookingsMap>({});
+
+  // Modals state
+  const [bookingModalState, setBookingModalState] = useState<{
+    isOpen: boolean;
+    dateStr: string;
+    slotKey: SlotKey | null;
+  }>({
+    isOpen: false,
+    dateStr: "",
+    slotKey: null,
+  });
+
+  const [detailModalState, setDetailModalState] = useState<{
+    isOpen: boolean;
+    dateStr: string;
+    slotKey: SlotKey | null;
+    slotData: SlotData | null;
+  }>({
+    isOpen: false,
+    dateStr: "",
+    slotKey: null,
+    slotData: null,
+  });
+
+  const [moveModalState, setMoveModalState] = useState<{
+    isOpen: boolean;
+    fromDateStr: string;
+    fromSlotKey: SlotKey | null;
+  }>({
+    isOpen: false,
+    fromDateStr: "",
+    fromSlotKey: null,
+  });
+
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+
+  // Initialize data on mount
+  useEffect(() => {
+    const now = new Date();
+    setCurrentDate(now);
+    setSelectedDate(now);
+    setTodayDate(now);
+    setMounted(true);
+    const loaded = loadBookingsFromStorage();
+    setBookings(loaded);
+
+    // Check stored theme or system preference
+    const storedTheme = localStorage.getItem("timeline_theme");
+    const prefersDark =
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+    const shouldBeDark =
+      storedTheme === "dark" || (!storedTheme && prefersDark);
+
+    setIsDark(shouldBeDark);
+    if (shouldBeDark) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+
+    // Listen for OS theme changes if user hasn't explicitly set a preference
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleSystemThemeChange = (e: MediaQueryListEvent) => {
+      if (!localStorage.getItem("timeline_theme")) {
+        setIsDark(e.matches);
+        if (e.matches) {
+          document.documentElement.classList.add("dark");
+        } else {
+          document.documentElement.classList.remove("dark");
+        }
+      }
+    };
+
+    mediaQuery.addEventListener("change", handleSystemThemeChange);
+    return () => {
+      mediaQuery.removeEventListener("change", handleSystemThemeChange);
+    };
+  }, []);
+
+  const toggleDark = () => {
+    setIsDark((prev) => {
+      const next = !prev;
+      if (next) {
+        document.documentElement.classList.add("dark");
+        localStorage.setItem("timeline_theme", "dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+        localStorage.setItem("timeline_theme", "light");
+      }
+      return next;
+    });
+  };
+
+  // Keyboard shortcut Ctrl+K
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchModalOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  // Navigation handlers
+  const handlePrevWeek = useCallback(() => {
+    setCurrentDate((prev) => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() - 7);
+      return d;
+    });
+    setSelectedDate((prev) => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() - 7);
+      return d;
+    });
+  }, []);
+
+  const handleNextWeek = useCallback(() => {
+    setCurrentDate((prev) => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() + 7);
+      return d;
+    });
+    setSelectedDate((prev) => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() + 7);
+      return d;
+    });
+  }, []);
+
+  const handlePrevMonth = useCallback(() => {
+    setCurrentDate((prev) => {
+      const d = new Date(prev);
+      d.setMonth(d.getMonth() - 1);
+      return d;
+    });
+  }, []);
+
+  const handleNextMonth = useCallback(() => {
+    setCurrentDate((prev) => {
+      const d = new Date(prev);
+      d.setMonth(d.getMonth() + 1);
+      return d;
+    });
+  }, []);
+
+  const handleHeaderPrev = useCallback(() => {
+    if (viewMode === "month") {
+      handlePrevMonth();
+    } else {
+      handlePrevWeek();
+    }
+  }, [viewMode, handlePrevMonth, handlePrevWeek]);
+
+  const handleHeaderNext = useCallback(() => {
+    if (viewMode === "month") {
+      handleNextMonth();
+    } else {
+      handleNextWeek();
+    }
+  }, [viewMode, handleNextMonth, handleNextWeek]);
+
+  const handlePrevDay = useCallback(() => {
+    setSelectedDate((prev) => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() - 1);
+      setCurrentDate(d);
+      return d;
+    });
+  }, []);
+
+  const handleNextDay = useCallback(() => {
+    setSelectedDate((prev) => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() + 1);
+      setCurrentDate(d);
+      return d;
+    });
+  }, []);
+
+  const handleToday = useCallback(() => {
+    const now = new Date();
+    setCurrentDate(now);
+    setSelectedDate(now);
+  }, []);
+
+  // Booking actions
+  const handleSlotClickEmpty = (dateStr: string, slotKey: SlotKey) => {
+    setBookingModalState({
+      isOpen: true,
+      dateStr,
+      slotKey,
+    });
+  };
+
+  const handleSlotClickBooked = (
+    dateStr: string,
+    slotKey: SlotKey,
+    slotData: SlotData
+  ) => {
+    setDetailModalState({
+      isOpen: true,
+      dateStr,
+      slotKey,
+      slotData,
+    });
+  };
+
+  const handleSaveNewBooking = (
+    dateStr: string,
+    slotKey: SlotKey,
+    data: SlotData
+  ) => {
+    setBookings((prev) => updateSlotBooking(prev, dateStr, slotKey, data));
+  };
+
+  const handleUpdateBooking = (
+    dateStr: string,
+    slotKey: SlotKey,
+    updatedData: SlotData
+  ) => {
+    setBookings((prev) =>
+      updateSlotBooking(prev, dateStr, slotKey, updatedData)
+    );
+  };
+
+  const handleDeleteBooking = (dateStr: string, slotKey: SlotKey) => {
+    setBookings((prev) => clearSlotBooking(prev, dateStr, slotKey));
+  };
+
+  const handleMoveConfirm = (
+    fromDateStr: string,
+    fromSlotKey: SlotKey,
+    toDateStr: string,
+    toSlotKey: SlotKey
+  ) => {
+    setBookings((prev) =>
+      moveSlotBooking(prev, fromDateStr, fromSlotKey, toDateStr, toSlotKey)
+    );
+  };
+
+  const handleResetData = () => {
+    if (
+      window.confirm(
+        "Bạn có chắc muốn khôi phục lại dữ liệu mẫu? Các lịch hẹn hiện tại sẽ được thay thế."
+      )
+    ) {
+      const fresh = resetToSampleBookings();
+      setBookings(fresh);
+    }
+  };
+
+  const handleSelectFromSearch = (
+    dateStr: string,
+    slotKey: SlotKey,
+    slotData: SlotData
+  ) => {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const target = new Date(y, m - 1, d);
+    setCurrentDate(target);
+    setSelectedDate(target);
+    setViewMode("day");
+
+    setDetailModalState({
+      isOpen: true,
+      dateStr,
+      slotKey,
+      slotData,
+    });
+  };
+
+  if (!mounted) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950">
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-8 h-8 rounded-full border-2 border-neutral-900 dark:border-white border-t-transparent animate-spin" />
+          <span className="text-xs text-neutral-400 font-medium">
+            Đang tải Timeline Booking Mobile...
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen bg-neutral-100 dark:bg-black py-0 sm:py-6 flex justify-center font-sans antialiased">
+      {/* Mobile App Canvas (iPhone/Android Frame) */}
+      <div className="w-full max-w-md min-h-screen sm:min-h-[840px] sm:max-h-[920px] bg-white dark:bg-neutral-950 flex flex-col shadow-2xl sm:rounded-[36px] sm:border border-neutral-200/80 dark:border-neutral-800/80 overflow-hidden relative">
+        {/* Top Header */}
+        <Header
+          currentDate={currentDate}
+          viewMode={viewMode}
+          isDark={isDark}
+          onPrev={handleHeaderPrev}
+          onNext={handleHeaderNext}
+          onToday={handleToday}
+          onToggleView={setViewMode}
+          onToggleDark={toggleDark}
+          onOpenSearch={() => setSearchModalOpen(true)}
+          onOpenExportImport={() => setExportModalOpen(true)}
+          onResetData={handleResetData}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+
+        {/* Scrollable Main Area */}
+        <main className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 pb-8">
+          {/* Week Strip Bar (Available in Day and Week views) */}
+          {viewMode !== "month" && (
+            <MobileWeekStrip
+              currentDate={currentDate}
+              selectedDate={selectedDate}
+              todayDate={todayDate}
+              bookings={bookings}
+              onSelectDate={(d) => {
+                setSelectedDate(d);
+                setViewMode("day");
+              }}
+              onPrevWeek={handlePrevWeek}
+              onNextWeek={handleNextWeek}
+              onToday={handleToday}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+          )}
+
+          {/* Stats Overview */}
+          <StatsBanner currentDate={currentDate} bookings={bookings} />
+
+          {/* View Content */}
+          {viewMode === "day" ? (
+            <MobileDayView
+              date={selectedDate}
+              todayDate={todayDate}
+              bookings={bookings}
+              onPrevDay={handlePrevDay}
+              onNextDay={handleNextDay}
+              onSlotClickEmpty={handleSlotClickEmpty}
+              onSlotClickBooked={handleSlotClickBooked}
+              onQuickDelete={handleDeleteBooking}
+            />
+          ) : viewMode === "week" ? (
+            <MobileWeekStream
+              currentDate={currentDate}
+              todayDate={todayDate}
+              bookings={bookings}
+              onSlotClickEmpty={handleSlotClickEmpty}
+              onSlotClickBooked={handleSlotClickBooked}
+              onQuickDelete={handleDeleteBooking}
+              onSelectDayFocus={(d) => {
+                setSelectedDate(d);
+                setViewMode("day");
+              }}
+            />
+          ) : (
+            <MonthlyBoard
+              currentDate={currentDate}
+              bookings={bookings}
+              todayDate={todayDate}
+              onPrevMonth={handlePrevMonth}
+              onNextMonth={handleNextMonth}
+              onSlotClickEmpty={handleSlotClickEmpty}
+              onSlotClickBooked={handleSlotClickBooked}
+            />
+          )}
+        </main>
+
+        {/* Mobile Modals (Bottom Sheets) */}
+        <BookingModal
+          isOpen={bookingModalState.isOpen}
+          dateStr={bookingModalState.dateStr}
+          slotKey={bookingModalState.slotKey}
+          onClose={() =>
+            setBookingModalState({ isOpen: false, dateStr: "", slotKey: null })
+          }
+          onSave={handleSaveNewBooking}
+        />
+
+        <SlotDetailModal
+          isOpen={detailModalState.isOpen}
+          dateStr={detailModalState.dateStr}
+          slotKey={detailModalState.slotKey}
+          slotData={detailModalState.slotData}
+          onClose={() =>
+            setDetailModalState({
+              isOpen: false,
+              dateStr: "",
+              slotKey: null,
+              slotData: null,
+            })
+          }
+          onUpdate={handleUpdateBooking}
+          onDelete={handleDeleteBooking}
+          onMoveRequest={(dateStr, slotKey) => {
+            setDetailModalState({
+              isOpen: false,
+              dateStr: "",
+              slotKey: null,
+              slotData: null,
+            });
+            setMoveModalState({
+              isOpen: true,
+              fromDateStr: dateStr,
+              fromSlotKey: slotKey,
+            });
+          }}
+        />
+
+        <MoveSlotModal
+          isOpen={moveModalState.isOpen}
+          fromDateStr={moveModalState.fromDateStr}
+          fromSlotKey={moveModalState.fromSlotKey}
+          bookings={bookings}
+          onClose={() =>
+            setMoveModalState({ isOpen: false, fromDateStr: "", fromSlotKey: null })
+          }
+          onMoveConfirm={handleMoveConfirm}
+        />
+
+        <QuickSearchModal
+          isOpen={searchModalOpen}
+          bookings={bookings}
+          onClose={() => setSearchModalOpen(false)}
+          onSelectBooking={handleSelectFromSearch}
+        />
+
+        <ExportImportModal
+          isOpen={exportModalOpen}
+          bookings={bookings}
+          onClose={() => setExportModalOpen(false)}
+          onImportSuccess={(newBookings) => setBookings(newBookings)}
+        />
+      </div>
     </div>
   );
 }
