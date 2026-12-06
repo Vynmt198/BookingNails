@@ -1,4 +1,5 @@
-import { SlotConfig, SlotKey, BookingsMap } from "@/types/booking";
+import { SlotConfig, BookingsMap } from "@/types/booking";
+import { toDateString } from "./date-utils";
 
 export const FIXED_SLOTS: SlotConfig[] = [
   {
@@ -26,21 +27,14 @@ export const FIXED_SLOTS: SlotConfig[] = [
 
 export const BOOKING_TAGS = ["Tay", "Chân", "Tay - Chân"];
 
-// Helper to format Date to YYYY-MM-DD
-export function formatDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-export function getInitialMockBookings(today: Date = new Date("2026-10-13T00:00:00")): BookingsMap {
+// Sample data is generated around `today` so it is visible on first launch.
+export function getInitialMockBookings(today: Date = new Date()): BookingsMap {
   const mock: BookingsMap = {};
 
   const addDay = (offset: number) => {
     const d = new Date(today);
     d.setDate(today.getDate() + offset);
-    return formatDateKey(d);
+    return toDateString(d);
   };
 
   const dayMinus1 = addDay(-1);

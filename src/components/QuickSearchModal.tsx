@@ -37,11 +37,11 @@ export function QuickSearchModal({
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Mounted fresh each time it opens (see page.tsx), so the query starts empty.
   useEffect(() => {
-    if (isOpen) {
-      setQuery("");
-      setTimeout(() => inputRef.current?.focus(), 80);
-    }
+    if (!isOpen) return;
+    const t = setTimeout(() => inputRef.current?.focus(), 80);
+    return () => clearTimeout(t);
   }, [isOpen]);
 
   if (!isOpen) return null;

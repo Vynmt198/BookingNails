@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Plus, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { Plus, ExternalLink } from "lucide-react";
 import { BookingsMap, SlotKey, SlotData } from "@/types/booking";
 import { FIXED_SLOTS } from "@/lib/constants";
 import {
@@ -23,7 +23,6 @@ interface MobileWeekStreamProps {
     slotKey: SlotKey,
     slotData: SlotData
   ) => void;
-  onQuickDelete: (dateStr: string, slotKey: SlotKey) => void;
   onSelectDayFocus?: (date: Date) => void;
 }
 
@@ -58,7 +57,6 @@ export function MobileWeekStream({
   bookings,
   onSlotClickEmpty,
   onSlotClickBooked,
-  onQuickDelete,
   onSelectDayFocus,
 }: MobileWeekStreamProps) {
   const days = getDaysOfWeek(currentDate);

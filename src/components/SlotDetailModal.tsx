@@ -46,30 +46,18 @@ export function SlotDetailModal({
   onMoveRequest,
 }: SlotDetailModalProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const [editClientName, setEditClientName] = useState("");
-  const [editNote, setEditNote] = useState("");
-  const [editContact, setEditContact] = useState("");
-  const [editTag, setEditTag] = useState("");
-  const [editImageUrl, setEditImageUrl] = useState("");
+  // Mounted fresh each time it opens (see page.tsx): seed the edit form here.
+  const [editClientName, setEditClientName] = useState(slotData?.clientName || "");
+  const [editNote, setEditNote] = useState(slotData?.note || "");
+  const [editContact, setEditContact] = useState(slotData?.contact || "");
+  const [editTag, setEditTag] = useState(slotData?.tag || BOOKING_TAGS[0]);
+  const [editImageUrl, setEditImageUrl] = useState(slotData?.imageUrl || "");
   const [isCompressing, setIsCompressing] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  React.useEffect(() => {
-    if (slotData && isOpen) {
-      setEditClientName(slotData.clientName || "");
-      setEditNote(slotData.note || "");
-      setEditContact(slotData.contact || "");
-      setEditTag(slotData.tag || BOOKING_TAGS[0]);
-      setEditImageUrl(slotData.imageUrl || "");
-      setIsEditing(false);
-      setShowConfirmDelete(false);
-      setShowLightbox(false);
-    }
-  }, [slotData, isOpen]);
 
   if (!isOpen || !slotKey || !slotData || !dateStr) return null;
 

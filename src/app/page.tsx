@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import { Header } from "@/components/Header";
 import { StatsBanner } from "@/components/StatsBanner";
 import { MobileWeekStrip } from "@/components/MobileWeekStrip";
@@ -19,17 +19,56 @@ import {
   updateSlotBooking,
   clearSlotBooking,
   moveSlotBooking,
-  resetToSampleBookings,
+  getSampleBookings,
+  saveBookingsToStorage,
 } from "@/lib/storage";
 
+const noopSubscribe = () => () => {};
+
+// The app depends on localStorage and the current date, neither of which
+// exists during prerendering (cacheComponents forbids reading the clock).
+// Render a loader on the server and the real app only on the client.
 export default function HomePage() {
-  const [mounted, setMounted] = useState(false);
-  const [currentDate, setCurrentDate] = useState<Date>(() => new Date("2026-10-13T00:00:00"));
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date("2026-10-13T00:00:00"));
-  const [todayDate, setTodayDate] = useState<Date>(() => new Date("2026-10-13T00:00:00"));
+  const isClient = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false
+  );
+
+  if (!isClient) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950">
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-8 h-8 rounded-full border-2 border-neutral-900 dark:border-white border-t-transparent animate-spin" />
+          <span className="text-xs text-neutral-400 font-medium">
+            Đang tải Timeline Booking Mobile...
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  return <BookingApp />;
+}
+
+function BookingApp() {
+  const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
+  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  const [todayDate] = useState<Date>(() => new Date());
   const [viewMode, setViewMode] = useState<ViewMode>("day");
-  const [isDark, setIsDark] = useState(false);
-  const [bookings, setBookings] = useState<BookingsMap>({});
+  // The inline script in layout.tsx has already applied the stored/system theme.
+  const [isDark, setIsDark] = useState(() =>
+    document.documentElement.classList.contains("dark")
+  );
+  const [bookings, setBookings] = useState<BookingsMap>(loadBookingsFromStorage);
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  // Every user change goes through here so a failed write (localStorage
+  // quota full, usually from nail photos) is shown instead of silently lost.
+  const commitBookings = (next: BookingsMap) => {
+    setBookings(next);
+    setSaveFailed(!saveBookingsToStorage(next));
+  };
 
   // Modals state
   const [bookingModalState, setBookingModalState] = useState<{
@@ -67,32 +106,7 @@ export default function HomePage() {
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
 
-  // Initialize data on mount
   useEffect(() => {
-    const now = new Date();
-    setCurrentDate(now);
-    setSelectedDate(now);
-    setTodayDate(now);
-    setMounted(true);
-    const loaded = loadBookingsFromStorage();
-    setBookings(loaded);
-
-    // Check stored theme or system preference
-    const storedTheme = localStorage.getItem("timeline_theme");
-    const prefersDark =
-      window.matchMedia &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-    const shouldBeDark =
-      storedTheme === "dark" || (!storedTheme && prefersDark);
-
-    setIsDark(shouldBeDark);
-    if (shouldBeDark) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-
     // Listen for OS theme changes if user hasn't explicitly set a preference
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handleSystemThemeChange = (e: MediaQueryListEvent) => {
@@ -248,7 +262,7 @@ export default function HomePage() {
     slotKey: SlotKey,
     data: SlotData
   ) => {
-    setBookings((prev) => updateSlotBooking(prev, dateStr, slotKey, data));
+    commitBookings(updateSlotBooking(bookings, dateStr, slotKey, data));
   };
 
   const handleUpdateBooking = (
@@ -256,13 +270,11 @@ export default function HomePage() {
     slotKey: SlotKey,
     updatedData: SlotData
   ) => {
-    setBookings((prev) =>
-      updateSlotBooking(prev, dateStr, slotKey, updatedData)
-    );
+    commitBookings(updateSlotBooking(bookings, dateStr, slotKey, updatedData));
   };
 
   const handleDeleteBooking = (dateStr: string, slotKey: SlotKey) => {
-    setBookings((prev) => clearSlotBooking(prev, dateStr, slotKey));
+    commitBookings(clearSlotBooking(bookings, dateStr, slotKey));
   };
 
   const handleMoveConfirm = (
@@ -271,8 +283,8 @@ export default function HomePage() {
     toDateStr: string,
     toSlotKey: SlotKey
   ) => {
-    setBookings((prev) =>
-      moveSlotBooking(prev, fromDateStr, fromSlotKey, toDateStr, toSlotKey)
+    commitBookings(
+      moveSlotBooking(bookings, fromDateStr, fromSlotKey, toDateStr, toSlotKey)
     );
   };
 
@@ -282,8 +294,7 @@ export default function HomePage() {
         "Bạn có chắc muốn khôi phục lại dữ liệu mẫu? Các lịch hẹn hiện tại sẽ được thay thế."
       )
     ) {
-      const fresh = resetToSampleBookings();
-      setBookings(fresh);
+      commitBookings(getSampleBookings());
     }
   };
 
@@ -306,19 +317,6 @@ export default function HomePage() {
     });
   };
 
-  if (!mounted) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950">
-        <div className="flex flex-col items-center gap-2">
-          <div className="w-8 h-8 rounded-full border-2 border-neutral-900 dark:border-white border-t-transparent animate-spin" />
-          <span className="text-xs text-neutral-400 font-medium">
-            Đang tải Timeline Booking Mobile...
-          </span>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-neutral-100 dark:bg-black py-0 sm:py-6 flex justify-center font-sans antialiased">
       {/* Mobile App Canvas (iPhone/Android Frame) */}
@@ -340,6 +338,19 @@ export default function HomePage() {
 
         {/* Scrollable Main Area */}
         <main className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 pb-8">
+          {saveFailed && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300"
+            >
+              <p className="font-semibold">Không lưu được thay đổi gần nhất</p>
+              <p className="mt-0.5 leading-relaxed">
+                Bộ nhớ trình duyệt đã đầy (thường do ảnh mẫu). Hãy xoá bớt ảnh ở
+                các lịch cũ, hoặc xuất dữ liệu ra file để sao lưu trước khi tải
+                lại trang.
+              </p>
+            </div>
+          )}
           {/* Week Strip Bar (Available in Day and Week views) */}
           {viewMode !== "month" && (
             <MobileWeekStrip
@@ -379,7 +390,6 @@ export default function HomePage() {
               bookings={bookings}
               onSlotClickEmpty={handleSlotClickEmpty}
               onSlotClickBooked={handleSlotClickBooked}
-              onQuickDelete={handleDeleteBooking}
               onSelectDayFocus={(d) => {
                 setSelectedDate(d);
                 setViewMode("day");
@@ -399,70 +409,80 @@ export default function HomePage() {
         </main>
 
         {/* Mobile Modals (Bottom Sheets) */}
-        <BookingModal
-          isOpen={bookingModalState.isOpen}
-          dateStr={bookingModalState.dateStr}
-          slotKey={bookingModalState.slotKey}
-          onClose={() =>
-            setBookingModalState({ isOpen: false, dateStr: "", slotKey: null })
-          }
-          onSave={handleSaveNewBooking}
-        />
+        {bookingModalState.isOpen && (
+          <BookingModal
+            isOpen={bookingModalState.isOpen}
+            dateStr={bookingModalState.dateStr}
+            slotKey={bookingModalState.slotKey}
+            onClose={() =>
+              setBookingModalState({ isOpen: false, dateStr: "", slotKey: null })
+            }
+            onSave={handleSaveNewBooking}
+          />
+        )}
 
-        <SlotDetailModal
-          isOpen={detailModalState.isOpen}
-          dateStr={detailModalState.dateStr}
-          slotKey={detailModalState.slotKey}
-          slotData={detailModalState.slotData}
-          onClose={() =>
-            setDetailModalState({
-              isOpen: false,
-              dateStr: "",
-              slotKey: null,
-              slotData: null,
-            })
-          }
-          onUpdate={handleUpdateBooking}
-          onDelete={handleDeleteBooking}
-          onMoveRequest={(dateStr, slotKey) => {
-            setDetailModalState({
-              isOpen: false,
-              dateStr: "",
-              slotKey: null,
-              slotData: null,
-            });
-            setMoveModalState({
-              isOpen: true,
-              fromDateStr: dateStr,
-              fromSlotKey: slotKey,
-            });
-          }}
-        />
+        {detailModalState.isOpen && (
+          <SlotDetailModal
+            isOpen={detailModalState.isOpen}
+            dateStr={detailModalState.dateStr}
+            slotKey={detailModalState.slotKey}
+            slotData={detailModalState.slotData}
+            onClose={() =>
+              setDetailModalState({
+                isOpen: false,
+                dateStr: "",
+                slotKey: null,
+                slotData: null,
+              })
+            }
+            onUpdate={handleUpdateBooking}
+            onDelete={handleDeleteBooking}
+            onMoveRequest={(dateStr, slotKey) => {
+              setDetailModalState({
+                isOpen: false,
+                dateStr: "",
+                slotKey: null,
+                slotData: null,
+              });
+              setMoveModalState({
+                isOpen: true,
+                fromDateStr: dateStr,
+                fromSlotKey: slotKey,
+              });
+            }}
+          />
+        )}
 
-        <MoveSlotModal
-          isOpen={moveModalState.isOpen}
-          fromDateStr={moveModalState.fromDateStr}
-          fromSlotKey={moveModalState.fromSlotKey}
-          bookings={bookings}
-          onClose={() =>
-            setMoveModalState({ isOpen: false, fromDateStr: "", fromSlotKey: null })
-          }
-          onMoveConfirm={handleMoveConfirm}
-        />
+        {moveModalState.isOpen && (
+          <MoveSlotModal
+            isOpen={moveModalState.isOpen}
+            fromDateStr={moveModalState.fromDateStr}
+            fromSlotKey={moveModalState.fromSlotKey}
+            bookings={bookings}
+            onClose={() =>
+              setMoveModalState({ isOpen: false, fromDateStr: "", fromSlotKey: null })
+            }
+            onMoveConfirm={handleMoveConfirm}
+          />
+        )}
 
-        <QuickSearchModal
-          isOpen={searchModalOpen}
-          bookings={bookings}
-          onClose={() => setSearchModalOpen(false)}
-          onSelectBooking={handleSelectFromSearch}
-        />
+        {searchModalOpen && (
+          <QuickSearchModal
+            isOpen={searchModalOpen}
+            bookings={bookings}
+            onClose={() => setSearchModalOpen(false)}
+            onSelectBooking={handleSelectFromSearch}
+          />
+        )}
 
-        <ExportImportModal
-          isOpen={exportModalOpen}
-          bookings={bookings}
-          onClose={() => setExportModalOpen(false)}
-          onImportSuccess={(newBookings) => setBookings(newBookings)}
-        />
+        {exportModalOpen && (
+          <ExportImportModal
+            isOpen={exportModalOpen}
+            bookings={bookings}
+            onClose={() => setExportModalOpen(false)}
+            onImportSuccess={commitBookings}
+          />
+        )}
       </div>
     </div>
   );

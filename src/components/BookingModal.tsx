@@ -44,18 +44,11 @@ export function BookingModal({
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Mounted fresh each time it opens (see page.tsx), so state starts empty.
   useEffect(() => {
-    if (isOpen) {
-      setClientName("");
-      setNote("");
-      setContact("");
-      setSelectedTag(BOOKING_TAGS[0]);
-      setImageUrl("");
-      setIsCompressing(false);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 100);
-    }
+    if (!isOpen) return;
+    const t = setTimeout(() => inputRef.current?.focus(), 100);
+    return () => clearTimeout(t);
   }, [isOpen]);
 
   if (!isOpen || !slotKey || !dateStr) return null;

@@ -28,15 +28,11 @@ export function MoveSlotModal({
   onClose,
   onMoveConfirm,
 }: MoveSlotModalProps) {
+  // Mounted fresh each time it opens (see page.tsx).
   const [targetDateStr, setTargetDateStr] = useState(fromDateStr);
-  const [targetSlotKey, setTargetSlotKey] = useState<SlotKey>("9h");
-
-  React.useEffect(() => {
-    if (isOpen) {
-      setTargetDateStr(fromDateStr);
-      setTargetSlotKey(fromSlotKey === "9h" ? "12h" : "9h");
-    }
-  }, [isOpen, fromDateStr, fromSlotKey]);
+  const [targetSlotKey, setTargetSlotKey] = useState<SlotKey>(
+    fromSlotKey === "9h" ? "12h" : "9h"
+  );
 
   if (!isOpen || !fromSlotKey || !fromDateStr) return null;
 

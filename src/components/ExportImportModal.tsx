@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { X, Download, Upload, Copy, Check, Database, RefreshCw } from "lucide-react";
 import { BookingsMap } from "@/types/booking";
-import { exportBookingsAsJson, saveBookingsToStorage } from "@/lib/storage";
+import { exportBookingsAsJson, parseBookingsMap } from "@/lib/storage";
 
 interface ExportImportModalProps {
   isOpen: boolean;
@@ -18,16 +18,10 @@ export function ExportImportModal({
   onClose,
   onImportSuccess,
 }: ExportImportModalProps) {
-  const [jsonText, setJsonText] = useState("");
+  // Mounted fresh each time it opens (see page.tsx).
+  const [jsonText, setJsonText] = useState(() => JSON.stringify(bookings, null, 2));
   const [copied, setCopied] = useState(false);
   const [importError, setImportError] = useState("");
-
-  React.useEffect(() => {
-    if (isOpen) {
-      setJsonText(JSON.stringify(bookings, null, 2));
-      setImportError("");
-    }
-  }, [isOpen, bookings]);
 
   if (!isOpen) return null;
 
@@ -44,15 +38,22 @@ export function ExportImportModal({
   const handleApplyImport = () => {
     try {
       setImportError("");
-      const parsed = JSON.parse(jsonText);
-      if (typeof parsed !== "object" || parsed === null) {
-        throw new Error("Dữ liệu JSON không hợp lệ");
+      let raw: unknown;
+      try {
+        raw = JSON.parse(jsonText);
+      } catch (err) {
+        setImportError(
+          "Lỗi cú pháp JSON: " + (err instanceof Error ? err.message : "Kiểm tra lại định dạng")
+        );
+        return;
       }
-      saveBookingsToStorage(parsed);
-      onImportSuccess(parsed);
+      const validated = parseBookingsMap(raw);
+      onImportSuccess(validated);
       onClose();
-    } catch (err: any) {
-      setImportError("Lỗi cú pháp JSON: " + (err?.message || "Kiểm tra lại định dạng"));
+    } catch (err) {
+      setImportError(
+        "Dữ liệu không hợp lệ: " + (err instanceof Error ? err.message : "Kiểm tra lại cấu trúc")
+      );
     }
   };
 
@@ -65,7 +66,7 @@ export function ExportImportModal({
         const content = event.target?.result as string;
         setJsonText(content);
         setImportError("");
-      } catch (err) {
+      } catch {
         setImportError("Không thể đọc tệp tin đã chọn");
       }
     };

@@ -74,7 +74,6 @@ export function MonthlyBoard({
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
   const daysGrid = getDaysInMonthGrid(year, month);
-  const weekDayHeaders = ["T2", "T3", "T4", "T5", "T6", "CN"]; // Monday to Sunday
 
   // Selected date data for the detail preview card below
   const activeDateStr = toDateString(activeDate);
