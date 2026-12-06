@@ -271,6 +271,12 @@ function BookingApp() {
     updatedData: SlotData
   ) => {
     commitBookings(updateSlotBooking(bookings, dateStr, slotKey, updatedData));
+    // Keep the open detail sheet in sync (e.g. show a newly uploaded photo).
+    setDetailModalState((prev) =>
+      prev.isOpen && prev.dateStr === dateStr && prev.slotKey === slotKey
+        ? { ...prev, slotData: updatedData }
+        : prev
+    );
   };
 
   const handleDeleteBooking = (dateStr: string, slotKey: SlotKey) => {

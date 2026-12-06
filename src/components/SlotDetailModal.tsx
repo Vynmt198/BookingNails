@@ -22,7 +22,7 @@ import {
 import { SlotKey, SlotData } from "@/types/booking";
 import { FIXED_SLOTS, BOOKING_TAGS } from "@/lib/constants";
 import { parseDateString, getDayOfWeekNameVN, formatDayMonth } from "@/lib/date-utils";
-import { compressImageFile } from "@/lib/image-utils";
+import { compressImageFile, getImageErrorMessage } from "@/lib/image-utils";
 
 interface SlotDetailModalProps {
   isOpen: boolean;
@@ -83,7 +83,7 @@ export function SlotDetailModal({
       setEditImageUrl(base64);
     } catch (err) {
       console.error("Lỗi tải ảnh:", err);
-      alert("Không thể tải ảnh mẫu lên, vui lòng thử lại.");
+      alert(getImageErrorMessage(err));
     } finally {
       setIsCompressing(false);
       if (fileInputRef.current) {

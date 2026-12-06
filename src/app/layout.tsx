@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Lexend } from "next/font/google";
 import "./globals.css";
 
-const beVietnam = Be_Vietnam_Pro({
-  weight: ["300", "400", "500", "600", "700"],
+const lexend = Lexend({
   subsets: ["latin", "vietnamese"],
-  variable: "--font-be-vietnam",
+  variable: "--font-lexend",
   display: "swap",
 });
 
@@ -38,7 +37,7 @@ export default function RootLayout({
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${beVietnam.variable} h-full`}
+      className={`${lexend.variable} h-full`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
