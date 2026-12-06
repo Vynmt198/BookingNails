@@ -165,7 +165,7 @@ export function QuickSearchModal({
                       <Calendar className="w-3 h-3 text-neutral-400" />
                       {item.dayName}, {item.formattedDate}
                     </span>
-                    <span>•</span>
+                    <span>-</span>
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3 text-neutral-400" />
                       {item.shortTime}

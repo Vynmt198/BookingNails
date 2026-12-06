@@ -151,7 +151,7 @@ export function SlotDetailModal({
                   <span>
                     {dayName}, {dateFormatted}
                   </span>
-                  <span>•</span>
+                  <span>-</span>
                   <Clock className="w-3 h-3 text-neutral-400" />
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     {slotConfig?.title} ({slotConfig?.timeLabel})
@@ -247,7 +247,7 @@ export function SlotDetailModal({
                         >
                           Thay ảnh khác
                         </button>
-                        <span className="text-neutral-300 dark:text-neutral-600">•</span>
+                        <span className="text-neutral-300 dark:text-neutral-600">-</span>
                         <button
                           type="button"
                           onClick={() => setEditImageUrl("")}
@@ -525,7 +525,7 @@ export function SlotDetailModal({
             />
           </div>
           <p className="text-xs text-white/70 mt-3 text-center">
-            Mẫu nails của {slotData.clientName} • Chạm bất kỳ đâu để đóng
+            Mẫu nails của {slotData.clientName} - Chạm bất kỳ đâu để đóng
           </p>
         </div>
       )}

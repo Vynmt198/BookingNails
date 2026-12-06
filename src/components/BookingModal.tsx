@@ -148,7 +148,7 @@ export function BookingModal({
                 <span>
                   {dayName}, {dateFormatted}
                 </span>
-                <span>•</span>
+                <span>-</span>
                 <Clock className="w-3 h-3 text-neutral-400" />
                 <span className="font-medium text-neutral-700 dark:text-neutral-300">
                   {slotConfig?.title} ({slotConfig?.timeLabel})
@@ -257,7 +257,7 @@ export function BookingModal({
                     >
                       Đổi ảnh khác
                     </button>
-                    <span className="text-neutral-300 dark:text-neutral-600">•</span>
+                    <span className="text-neutral-300 dark:text-neutral-600">-</span>
                     <button
                       type="button"
                       onClick={handleRemoveImage}

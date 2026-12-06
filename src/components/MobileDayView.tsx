@@ -130,7 +130,7 @@ export function MobileDayView({
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[10px] ${style.badgeBg}`}
                     >
-                      {slotConfig.shortTime} • {slotConfig.title}
+                      {slotConfig.shortTime} - {slotConfig.title}
                     </span>
                     <span className="text-xs text-neutral-500 dark:text-neutral-400">
                       ({slotConfig.timeLabel})
@@ -237,7 +237,7 @@ export function MobileDayView({
                     <Clock className="w-3.5 h-3.5 text-neutral-400" />
                     <span>{slotConfig.shortTime}</span>
                     <span className="font-normal">
-                      • {slotConfig.title} ({slotConfig.timeLabel})
+                      - {slotConfig.title} ({slotConfig.timeLabel})
                     </span>
                   </div>
                   <div className="flex items-center gap-1 mt-1 text-sm font-bold text-neutral-700 dark:text-neutral-300 group-hover:text-neutral-900 dark:group-hover:text-white transition-colors">

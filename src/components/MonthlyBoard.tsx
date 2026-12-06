@@ -200,7 +200,7 @@ export function MonthlyBoard({
                             onSlotClickBooked(dateStr, slot.id, slotData);
                           }}
                           className={`w-full text-left p-1 rounded-md ${accent.badgeBg} text-[9px] truncate transition-all duration-150 active:scale-95 cursor-pointer flex items-center justify-between gap-0.5`}
-                          title={`${slot.shortTime} • ${slotData.clientName}`}
+                          title={`${slot.shortTime} - ${slotData.clientName}`}
                         >
                           <div className="flex items-center gap-0.5 truncate min-w-0">
                             <span className="font-extrabold shrink-0 text-[8px] opacity-90">
@@ -290,7 +290,7 @@ export function MonthlyBoard({
                             : "bg-emerald-500 text-white shadow-2xs"
                         }`}
                       >
-                        {slot.shortTime} • {slot.title}
+                        {slot.shortTime} - {slot.title}
                       </span>
                       {slotData.tag && (
                         <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700">
@@ -346,7 +346,7 @@ export function MonthlyBoard({
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-neutral-400" />
                   <span>
-                    {slot.shortTime} • {slot.title} ({slot.timeLabel})
+                    {slot.shortTime} - {slot.title} ({slot.timeLabel})
                   </span>
                 </div>
                 <span className="flex items-center gap-1 text-neutral-700 dark:text-neutral-300 font-bold">

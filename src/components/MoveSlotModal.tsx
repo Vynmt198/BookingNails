@@ -82,7 +82,7 @@ export function MoveSlotModal({
               {originClient}
             </div>
             <div className="text-neutral-500 mt-0.5">
-              {getDayOfWeekNameVN(originDateObj)}, {formatDayMonth(originDateObj)} • {originSlotConfig?.title} ({originSlotConfig?.timeLabel})
+              {getDayOfWeekNameVN(originDateObj)}, {formatDayMonth(originDateObj)} - {originSlotConfig?.title} ({originSlotConfig?.timeLabel})
             </div>
           </div>
 

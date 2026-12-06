@@ -129,7 +129,7 @@ export function MobileWeekStream({
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] ${style.badgeBg}`}
                           >
-                            {slotConfig.shortTime} • {slotConfig.title}
+                            {slotConfig.shortTime} - {slotConfig.title}
                           </span>
 
                           {slotData.tag && (
@@ -187,7 +187,7 @@ export function MobileWeekStream({
                     className="w-full text-left p-2.5 rounded-xl border border-dashed border-neutral-200 dark:border-neutral-800 bg-white/40 dark:bg-neutral-900/30 hover:bg-white dark:hover:bg-neutral-800/60 hover:border-neutral-400 dark:hover:border-neutral-600 text-xs flex items-center justify-between cursor-pointer transition group"
                   >
                     <span className="text-neutral-500 dark:text-neutral-400 font-medium">
-                      {slotConfig.shortTime} • {slotConfig.title}
+                      {slotConfig.shortTime} - {slotConfig.title}
                     </span>
                     <span className="text-neutral-600 dark:text-neutral-400 group-hover:text-neutral-900 dark:group-hover:text-white font-semibold flex items-center gap-1">
                       <Plus className="w-3 h-3" />

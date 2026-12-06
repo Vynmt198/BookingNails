@@ -42,7 +42,7 @@ export function StatsBanner({ currentDate, bookings }: StatsBannerProps) {
           </span>
         </div>
 
-        <div className="text-neutral-400 dark:text-neutral-600">•</div>
+        <div className="text-neutral-400 dark:text-neutral-600">-</div>
 
         <div className="text-neutral-500 dark:text-neutral-400">
           Trống: <strong className="text-neutral-800 dark:text-neutral-200">{availableCount}</strong>
