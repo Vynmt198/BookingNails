@@ -351,7 +351,7 @@ export function MonthlyBoard({
                 </div>
                 <span className="flex items-center gap-1 text-neutral-700 dark:text-neutral-300 font-bold">
                   <Plus className="w-3.5 h-3.5" />
-                  <span>+ Đặt lịch (Trống)</span>
+                  <span>Đặt lịch (Trống)</span>
                 </span>
               </button>
             );

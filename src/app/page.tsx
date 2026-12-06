@@ -279,6 +279,17 @@ function BookingApp() {
     );
   };
 
+  // The trash icon on a card sits next to other buttons and is easy to hit
+  // by accident, so ask before freeing the slot.
+  const handleQuickDelete = (dateStr: string, slotKey: SlotKey) => {
+    const slot = bookings[dateStr]?.slots[slotKey];
+    const [y, m, d] = dateStr.split("-");
+    const who = slot?.clientName ? ` của ${slot.clientName}` : "";
+    if (window.confirm(`Hủy lịch hẹn${who} (ca ${slotKey}, ngày ${d}/${m}/${y})?`)) {
+      handleDeleteBooking(dateStr, slotKey);
+    }
+  };
+
   const handleDeleteBooking = (dateStr: string, slotKey: SlotKey) => {
     commitBookings(clearSlotBooking(bookings, dateStr, slotKey));
   };
@@ -387,7 +398,7 @@ function BookingApp() {
               onNextDay={handleNextDay}
               onSlotClickEmpty={handleSlotClickEmpty}
               onSlotClickBooked={handleSlotClickBooked}
-              onQuickDelete={handleDeleteBooking}
+              onQuickDelete={handleQuickDelete}
             />
           ) : viewMode === "week" ? (
             <MobileWeekStream

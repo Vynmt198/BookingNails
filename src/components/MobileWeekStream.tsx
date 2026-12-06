@@ -191,7 +191,7 @@ export function MobileWeekStream({
                     </span>
                     <span className="text-neutral-600 dark:text-neutral-400 group-hover:text-neutral-900 dark:group-hover:text-white font-semibold flex items-center gap-1">
                       <Plus className="w-3 h-3" />
-                      <span>+ Trống</span>
+                      <span>Trống</span>
                     </span>
                   </button>
                 );

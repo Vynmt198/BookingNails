@@ -6,21 +6,17 @@ const SLOT_KEYS: SlotKey[] = ["9h", "12h", "15h"];
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function loadBookingsFromStorage(): BookingsMap {
-  if (typeof window === "undefined") {
-    return getInitialMockBookings();
-  }
+  if (typeof window === "undefined") return {};
 
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      const initial = getInitialMockBookings();
-      saveBookingsToStorage(initial);
-      return initial;
-    }
+    // First launch starts with an empty calendar: this is a real tool,
+    // so sample clients must not mix with real bookings.
+    if (!raw) return {};
     return JSON.parse(raw);
   } catch (error) {
     console.error("Error reading bookings from localStorage:", error);
-    return getInitialMockBookings();
+    return {};
   }
 }
 
