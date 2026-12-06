@@ -47,14 +47,9 @@ export function Header({
               <CalendarDays className="w-4 h-4 text-neutral-200 dark:text-neutral-800" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h1 className="text-sm font-bold tracking-tight text-neutral-900 dark:text-neutral-100 truncate">
-                  Timeline
-                </h1>
-                <span className="inline-flex items-center px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border border-neutral-200/80 dark:border-neutral-700/80">
-                  3 Slots
-                </span>
-              </div>
+              <h1 className="text-sm font-bold tracking-tight text-neutral-900 dark:text-neutral-100 truncate">
+                Timeline
+              </h1>
               <p className="text-[10px] text-neutral-400 dark:text-neutral-500 truncate leading-none mt-0.5">
                 Lịch hẹn cá nhân
               </p>
